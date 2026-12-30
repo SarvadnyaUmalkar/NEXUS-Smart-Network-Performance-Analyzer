@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Internet Speed Checker — NEXUS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="brand-link">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">NEXUS</span>
+          <span class="brand-tag">Network Analyzer</span>
+        </div>
+      </a>
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="index.html">Home</a></li>
+        <li class="nav-item"><a href="checker.html">Connection Checker</a></li>
+        <li class="nav-item"><a href="speedtest.html" class="active">Speed Checker</a></li>
+        <li class="nav-item"><a href="monitor.html">Latency Monitor</a></li>
+        <li class="nav-item"><a href="simulator.html">Packet Simulator</a></li>
+        <li class="nav-item"><a href="credits.html">Credits</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="page-header">
+      <div class="badge-tag lavender">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+        </svg>
+        Throughput Analysis
+      </div>
+      <h1 class="page-title">Internet Speed Checker</h1>
+      <p class="page-subtitle">
+        Measure your internet download and upload throughput by transferring real data payloads to known test endpoints. Automatically diagnoses connection quality issues and provides troubleshooting suggestions.
+      </p>
+    </div>
+
+    <!-- Speed Test Controls -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+          </svg>
+          Run Speed Test
+        </div>
+        <span class="badge-tag" id="testStatusBadge" style="margin-bottom: 0;">Ready</span>
+      </div>
+
+      <div class="input-group">
+        <select id="testEndpoint" class="input-field" style="font-family: var(--font-sans);">
+          <option value="https://www.google.com">Google (google.com)</option>
+          <option value="https://www.cloudflare.com">Cloudflare (cloudflare.com)</option>
+          <option value="https://www.github.com">GitHub (github.com)</option>
+          <option value="https://www.wikipedia.org">Wikipedia (wikipedia.org)</option>
+          <option value="https://www.amazon.com">Amazon (amazon.com)</option>
+          <option value="custom">Custom URL...</option>
+        </select>
+        <input type="text" id="customUrl" class="input-field" placeholder="Enter custom URL..." style="display: none; flex: 0.7;">
+        <button type="button" id="runTestBtn" class="btn btn-primary" onclick="runSpeedTest()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+          </svg>
+          <span id="runBtnText">Run Speed Test</span>
+        </button>
+      </div>
+
+      <!-- Sample Count -->
+      <div class="presets-container">
+        <span class="presets-label">Test Samples:</span>
+        <button type="button" class="preset-chip" onclick="setSamples(3)" id="s3">3 Samples</button>
+        <button type="button" class="preset-chip" onclick="setSamples(5)" id="s5" style="background: var(--lavender-light); border-color: var(--lavender-border); color: var(--lavender-dark);">5 Samples (Default)</button>
+        <button type="button" class="preset-chip" onclick="setSamples(8)" id="s8">8 Samples</button>
+        <button type="button" class="preset-chip" onclick="setSamples(10)" id="s10">10 Samples</button>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div id="progressArea" style="margin-top: 1.5rem; display: none;">
+      <div class="card">
+        <div class="card-header" style="margin-bottom: 0.75rem; padding-bottom: 0.5rem;">
+          <div class="card-title" id="progressLabel">Running Speed Test...</div>
+          <span id="progressCount" style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-muted);">0 / 5</span>
+        </div>
+        <div style="width: 100%; height: 8px; background: var(--border-light); border-radius: var(--radius-full); overflow: hidden;">
+          <div id="progressBar" style="height: 100%; width: 0%; background: linear-gradient(90deg, var(--lavender), var(--dusty-blue)); border-radius: var(--radius-full); transition: width 0.4s ease;"></div>
+        </div>
+        <div id="progressDetail" style="margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted); font-family: var(--font-mono);"></div>
+      </div>
+    </div>
+
+    <!-- Speed Gauge Results -->
+    <div id="resultsArea" style="display: none;">
+
+      <!-- Speed Metric Cards -->
+      <div class="metrics-grid" style="margin-top: 1.5rem;">
+        <div class="stat-card">
+          <div class="stat-label">Download Speed</div>
+          <div class="stat-value" style="color: var(--success);">
+            <span id="valDownload">—</span>
+            <span class="stat-unit">Mbps</span>
+          </div>
+          <div class="stat-sub" id="subDownload">Estimated throughput</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">Upload Speed</div>
+          <div class="stat-value" style="color: var(--dusty-blue);">
+            <span id="valUpload">—</span>
+            <span class="stat-unit">Mbps</span>
+          </div>
+          <div class="stat-sub" id="subUpload">Estimated throughput</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">Avg Latency</div>
+          <div class="stat-value">
+            <span id="valLatency">—</span>
+            <span class="stat-unit">ms</span>
+          </div>
+          <div class="stat-sub" id="subLatency">Round-trip time</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">Jitter</div>
+          <div class="stat-value">
+            <span id="valJitter">—</span>
+            <span class="stat-unit">ms</span>
+          </div>
+          <div class="stat-sub" id="subJitter">Latency variation</div>
+        </div>
+      </div>
+
+      <!-- Speed Gauge Visual -->
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            Speed Test Results — Visual Gauge
+          </div>
+          <span class="badge-tag" id="qualityBadge" style="margin-bottom: 0;">—</span>
+        </div>
+        <div class="chart-wrapper" style="height: 220px;">
+          <canvas id="gaugeCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Per-Sample Breakdown Table -->
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+            Per-Sample Breakdown
+          </div>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th># Sample</th>
+                <th>Endpoint</th>
+                <th>Response Time</th>
+                <th>Est. Download</th>
+                <th>Status</th>
+                <th>Rating</th>
+              </tr>
+            </thead>
+            <tbody id="sampleTableBody">
+              <tr>
+                <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                  No samples yet. Click "Run Speed Test" to begin.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Troubleshooting & Suggestions Card -->
+      <div class="card" id="troubleshootCard" style="display: none; margin-bottom: 1.5rem;">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+            </svg>
+            Diagnosis & Troubleshooting Suggestions
+          </div>
+        </div>
+        <div id="troubleshootContent"></div>
+      </div>
+
+    </div>
+
+    <!-- Educational Context Box -->
+    <div class="academic-box">
+      <div class="academic-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        Data Communications Concept: Throughput vs Bandwidth vs Latency
+      </div>
+      <div class="academic-desc">
+        <strong>Bandwidth</strong> is the maximum data rate a channel can sustain (e.g. 100 Mbps fiber). <strong>Throughput</strong> is the actual achieved data rate, typically lower due to protocol overhead, congestion, and packet loss. <strong>Latency</strong> is the delay for a single packet's round-trip. <strong>Jitter</strong> measures the variation in latency over time — high jitter degrades real-time applications like VoIP and video calls. This speed checker estimates throughput by measuring the time taken to fetch known data payloads and calculates effective transfer rates, mirroring how ISP speed tests work at the application layer. Factors like DNS caching, TCP slow-start, TLS handshake, and server-side processing all influence the measurement.
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-left">
+        <span class="footer-brand">NEXUS — Smart Network Performance Analyzer</span>
+        <span class="footer-copy">Pure Python & Vanilla JS implementation. Actual live measurements.</span>
+      </div>
+      <div class="footer-right">
+        <div>Developers: Sarthak Gawande • Sarvadnya Umalkar • Lokesh Dhakad</div>
+        <div style="color: var(--text-muted); font-size: 0.75rem;">Data Communications & Computer Networks</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Script -->
+  <script>
+    // ==================== State ====================
+    let numSamples = 5;
+    let testRunning = false;
+    let testResults = []; // Array of { sample, url, rtt, downloadMbps, status, reachable }
+
+    // Custom URL toggle
+    document.getElementById('testEndpoint').addEventListener('change', function() {
+      const custom = document.getElementById('customUrl');
+      custom.style.display = this.value === 'custom' ? 'block' : 'none';
+    });
+
+    // ==================== Sample Count ====================
+    function setSamples(n) {
+      numSamples = n;
+      ['s3','s5','s8','s10'].forEach(id => {
+        const el = document.getElementById(id);
+        el.style.background = '';
+        el.style.borderColor = '';
+        el.style.color = '';
+      });
+      const active = document.getElementById('s' + n);
+      active.style.background = 'var(--lavender-light)';
+      active.style.borderColor = 'var(--lavender-border)';
+      active.style.color = 'var(--lavender-dark)';
+    }
+
+    // ==================== Get Test URL ====================
+    function getTestUrl() {
+      const sel = document.getElementById('testEndpoint');
+      if (sel.value === 'custom') {
+        return document.getElementById('customUrl').value.trim();
+      }
+      return sel.value;
+    }
+
+    // ==================== Run Speed Test ====================
+    async function runSpeedTest() {
+      if (testRunning) return;
+      const url = getTestUrl();
+      if (!url) {
+        alert('Please enter a valid URL to test.');
+        return;
+      }
+
+      testRunning = true;
+      testResults = [];
+      const btn = document.getElementById('runTestBtn');
+      const btnText = document.getElementById('runBtnText');
+      btn.disabled = true;
+      btnText.textContent = 'Testing...';
+
+      // Show progress
+      const progressArea = document.getElementById('progressArea');
+      const progressBar = document.getElementById('progressBar');
+      const progressCount = document.getElementById('progressCount');
+      const progressDetail = document.getElementById('progressDetail');
+      progressArea.style.display = 'block';
+
+      document.getElementById('testStatusBadge').className = 'badge-tag lavender';
+      document.getElementById('testStatusBadge').textContent = 'Testing...';
+
+      // Run samples sequentially
+      for (let i = 0; i < numSamples; i++) {
+        progressCount.textContent = `${i + 1} / ${numSamples}`;
+        progressBar.style.width = `${((i + 1) / numSamples) * 100}%`;
+        progressDetail.textContent = `Sample #${i + 1}: Fetching ${url}...`;
+
+        try {
+          const res = await fetch(`/api/speedtest?url=${encodeURIComponent(url)}`);
+          const data = await res.json();
+
+          testResults.push({
+            sample: i + 1,
+            url: data.url || url,
+            rtt: data.response_time_ms || 0,
+            downloadMbps: data.download_mbps || 0,
+            uploadMbps: data.upload_mbps || 0,
+            bytes: data.content_length || 0,
+            status: data.status_code || 0,
+            reachable: data.reachable || false,
+            error: data.error || null
+          });
+
+          progressDetail.textContent = `Sample #${i + 1}: ${data.response_time_ms?.toFixed(1) || '—'} ms (${data.download_mbps?.toFixed(2) || '—'} Mbps)`;
+
+        } catch (err) {
+          testResults.push({
+            sample: i + 1,
+            url: url,
+            rtt: 0,
+            downloadMbps: 0,
+            uploadMbps: 0,
+            bytes: 0,
+            status: 0,
+            reachable: false,
+            error: err.message
+          });
+          progressDetail.textContent = `Sample #${i + 1}: Error — ${err.message}`;
+        }
+
+        // Small delay between samples to avoid burst
+        if (i < numSamples - 1) {
+          await new Promise(r => setTimeout(r, 300));
+        }
+      }
+
+      // Complete
+      progressDetail.textContent = `All ${numSamples} samples completed.`;
+      document.getElementById('testStatusBadge').className = 'badge-tag';
+      document.getElementById('testStatusBadge').textContent = 'Complete';
+
+      // Render results
+      renderResults();
+
+      btn.disabled = false;
+      btnText.textContent = 'Run Speed Test';
+      testRunning = false;
+    }
+
+    // ==================== Render Results ====================
+    function renderResults() {
+      document.getElementById('resultsArea').style.display = 'block';
+
+      const successful = testResults.filter(r => r.reachable);
+      const failed = testResults.filter(r => !r.reachable);
+
+      // === Compute Aggregated Metrics ===
+      let avgDownload = 0, avgUpload = 0, avgLatency = 0, jitter = 0;
+      if (successful.length > 0) {
+        avgDownload = successful.reduce((a, b) => a + b.downloadMbps, 0) / successful.length;
+        avgUpload = successful.reduce((a, b) => a + b.uploadMbps, 0) / successful.length;
+        avgLatency = successful.reduce((a, b) => a + b.rtt, 0) / successful.length;
+
+        if (successful.length > 1) {
+          const rtts = successful.map(s => s.rtt);
+          const mean = rtts.reduce((a, b) => a + b, 0) / rtts.length;
+          jitter = Math.sqrt(rtts.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / rtts.length);
+        }
+      }
+
+      // === Fill Stat Cards ===
+      document.getElementById('valDownload').textContent = avgDownload.toFixed(2);
+      document.getElementById('valUpload').textContent = avgUpload.toFixed(2);
+      document.getElementById('valLatency').textContent = avgLatency.toFixed(1);
+      document.getElementById('valJitter').textContent = jitter.toFixed(1);
+
+      // Sub-labels
+      document.getElementById('subDownload').textContent = rateLabel(avgDownload);
+      document.getElementById('subUpload').textContent = rateUploadLabel(avgUpload);
+      document.getElementById('subLatency').textContent = latencyLabel(avgLatency);
+      document.getElementById('subJitter').textContent = jitterLabel(jitter);
+
+      // Quality badge
+      const qBadge = document.getElementById('qualityBadge');
+      const quality = getOverallQuality(avgDownload, avgLatency, jitter, failed.length, testResults.length);
+      qBadge.textContent = quality.label;
+      qBadge.className = `status-pill ${quality.cls}`;
+
+      // === Draw Gauge ===
+      drawGauge(avgDownload, avgUpload, avgLatency);
+
+      // === Render Sample Table ===
+      renderSampleTable();
+
+      // === Troubleshooting ===
+      renderTroubleshooting(avgDownload, avgUpload, avgLatency, jitter, failed, successful);
+    }
+
+    // ==================== Rating Helpers ====================
+    function rateLabel(mbps) {
+      if (mbps >= 50) return 'Excellent — suitable for 4K streaming & large downloads';
+      if (mbps >= 20) return 'Very Good — smooth HD streaming & video calls';
+      if (mbps >= 10) return 'Good — adequate for general browsing & SD streaming';
+      if (mbps >= 2) return 'Fair — basic browsing, may buffer on video';
+      if (mbps > 0) return 'Slow — only text/email may work smoothly';
+      return 'No connection detected';
+    }
+
+    function rateUploadLabel(mbps) {
+      if (mbps >= 20) return 'Excellent — fast file uploads & live streaming';
+      if (mbps >= 5) return 'Good — video calls & cloud sync OK';
+      if (mbps >= 1) return 'Fair — basic uploads, slow cloud sync';
+      if (mbps > 0) return 'Slow — uploads will take a long time';
+      return 'No connection detected';
+    }
+
+    function latencyLabel(ms) {
+      if (ms <= 0) return 'No data';
+      if (ms < 50) return 'Excellent — real-time gaming OK';
+      if (ms < 100) return 'Good — smooth browsing & calls';
+      if (ms < 200) return 'Moderate — slight delay noticeable';
+      if (ms < 500) return 'High — laggy experience';
+      return 'Very High — severe delay detected';
+    }
+
+    function jitterLabel(ms) {
+      if (ms <= 0) return 'No variation recorded';
+      if (ms < 10) return 'Stable — excellent for VoIP';
+      if (ms < 30) return 'Acceptable — minor fluctuations';
+      if (ms < 60) return 'Noticeable — may affect calls';
+      return 'Unstable — expect audio/video glitches';
+    }
+
+    function getOverallQuality(dl, lat, jit, fails, total) {
+      if (fails === total) return { label: 'CONNECTION FAILED', cls: 'error' };
+      if (fails > total / 2) return { label: 'VERY POOR', cls: 'error' };
+      if (dl >= 20 && lat < 100 && jit < 20) return { label: 'EXCELLENT', cls: 'success' };
+      if (dl >= 10 && lat < 200 && jit < 40) return { label: 'GOOD', cls: 'success' };
+      if (dl >= 2 && lat < 400) return { label: 'FAIR', cls: 'warning' };
+      return { label: 'POOR', cls: 'error' };
+    }
+
+    // ==================== Sample Table ====================
+    function renderSampleTable() {
+      const tbody = document.getElementById('sampleTableBody');
+      let html = '';
+      testResults.forEach(r => {
+        const statusBadge = r.reachable
+          ? `<span style="color: var(--success); font-weight: 600;">${r.status} OK</span>`
+          : `<span style="color: var(--error); font-weight: 600;">${r.error ? 'Failed' : 'Error'}</span>`;
+
+        let rating = '—';
+        let ratingColor = 'var(--text-muted)';
+        if (r.reachable) {
+          if (r.downloadMbps >= 20) { rating = '★★★ Fast'; ratingColor = 'var(--success)'; }
+          else if (r.downloadMbps >= 5) { rating = '★★ OK'; ratingColor = 'var(--dusty-blue)'; }
+          else if (r.downloadMbps > 0) { rating = '★ Slow'; ratingColor = 'var(--warning)'; }
+          else { rating = '✗ Error'; ratingColor = 'var(--error)'; }
+        }
+
+        html += `
+          <tr>
+            <td>#${r.sample}</td>
+            <td style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${r.url}</td>
+            <td style="font-weight: 700;">${r.rtt.toFixed(1)} ms</td>
+            <td>${r.downloadMbps.toFixed(2)} Mbps</td>
+            <td>${statusBadge}</td>
+            <td style="color: ${ratingColor}; font-weight: 600;">${rating}</td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    }
+
+    // ==================== Draw Gauge ====================
+    function drawGauge(download, upload, latency) {
+      const canvas = document.getElementById('gaugeCanvas');
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.resetTransform();
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // --- Draw Download Gauge (left) ---
+      drawSingleGauge(ctx, w * 0.25, h * 0.55, Math.min(w, h) * 0.32, download, 100, 'DOWNLOAD', 'Mbps', '#2e7d52');
+
+      // --- Draw Upload Gauge (center) ---
+      drawSingleGauge(ctx, w * 0.5, h * 0.55, Math.min(w, h) * 0.28, upload, 50, 'UPLOAD', 'Mbps', '#4d6b8b');
+
+      // --- Draw Latency Gauge (right) ---
+      drawSingleGauge(ctx, w * 0.75, h * 0.55, Math.min(w, h) * 0.28, latency, 500, 'LATENCY', 'ms', '#7a6ba3');
+    }
+
+    function drawSingleGauge(ctx, cx, cy, radius, value, maxVal, label, unit, color) {
+      const startAngle = Math.PI * 0.75;
+      const endAngle = Math.PI * 2.25;
+      const range = endAngle - startAngle;
+
+      // Background arc
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, startAngle, endAngle, false);
+      ctx.strokeStyle = '#f0ede6';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Value arc
+      const ratio = Math.min(value / maxVal, 1);
+      const valAngle = startAngle + range * ratio;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, startAngle, valAngle, false);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Value text
+      ctx.fillStyle = color;
+      ctx.font = `bold ${radius * 0.4}px var(--font-mono, monospace)`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(value.toFixed(1), cx, cy - 5);
+
+      // Unit
+      ctx.fillStyle = '#8b909f';
+      ctx.font = `${radius * 0.18}px sans-serif`;
+      ctx.fillText(unit, cx, cy + radius * 0.25);
+
+      // Label
+      ctx.fillStyle = '#5a5f70';
+      ctx.font = `600 ${radius * 0.15}px sans-serif`;
+      ctx.fillText(label, cx, cy + radius * 0.55);
+    }
+
+    // ==================== Troubleshooting ====================
+    function renderTroubleshooting(dl, ul, lat, jit, failed, successful) {
+      const card = document.getElementById('troubleshootCard');
+      const content = document.getElementById('troubleshootContent');
+      const issues = [];
+
+      // --- Connection Failures ---
+      if (failed.length > 0) {
+        const failErrors = failed.map(f => f.error).filter(Boolean);
+        const uniqueErrors = [...new Set(failErrors)];
+
+        let diagnosis = '';
+        let solutions = [];
+
+        for (const err of uniqueErrors) {
+          const errLower = (err || '').toLowerCase();
+
+          if (errLower.includes('dns') || errLower.includes('getaddrinfo') || errLower.includes('domain')) {
+            diagnosis = 'DNS Resolution Failure';
+            solutions = [
+              'Check that the domain name is spelled correctly',
+              'Try switching to a public DNS server: <strong>Google DNS (8.8.8.8)</strong> or <strong>Cloudflare DNS (1.1.1.1)</strong>',
+              'Flush your local DNS cache: run <code>ipconfig /flushdns</code> (Windows) or <code>sudo dscacheutil -flushcache</code> (macOS)',
+              'If on college/corporate Wi-Fi, the domain may be blocked by a firewall — try a different network',
+              'Check if your hosts file has incorrect entries for this domain'
+            ];
+          } else if (errLower.includes('timeout') || errLower.includes('timed out')) {
+            diagnosis = 'Connection Timeout';
+            solutions = [
+              'The target server is not responding within the timeout window (5 seconds)',
+              'Check your internet connection — try opening any website in your browser',
+              'If on Wi-Fi, move closer to the router or switch to a wired (Ethernet) connection',
+              'The target server may be experiencing high load — try again later',
+              'A firewall or proxy may be blocking outbound connections — check your network settings',
+              'Try a different test endpoint to isolate the issue'
+            ];
+          } else if (errLower.includes('refused') || errLower.includes('connection refused')) {
+            diagnosis = 'Connection Refused';
+            solutions = [
+              'The target server actively rejected the connection',
+              'The server may be down for maintenance — try again later',
+              'Port 80/443 may be blocked on your network — common in corporate environments',
+              'If testing a local server, verify it is running and listening on the correct port'
+            ];
+          } else if (errLower.includes('ssl') || errLower.includes('certificate')) {
+            diagnosis = 'SSL/TLS Certificate Error';
+            solutions = [
+              'The server\'s SSL certificate could not be verified',
+              'Your system clock may be incorrect — verify date & time settings',
+              'You may be behind a captive portal (e.g. hotel/airport Wi-Fi) — try opening your browser and completing login',
+              'The certificate may have expired — this is a server-side issue',
+              'If on college Wi-Fi with proxy inspection, SSL interception may be interfering'
+            ];
+          } else {
+            diagnosis = 'Connection Error';
+            solutions = [
+              'Verify your internet connection is active',
+              'Check if other websites load in your browser',
+              'Restart your Wi-Fi adapter or router',
+              `Error details: <code>${err}</code>`,
+              'If the issue persists, contact your network administrator'
+            ];
+          }
+        }
+
+        issues.push({
+          icon: '🔴',
+          type: 'error',
+          title: `Connection Failure — ${diagnosis} (${failed.length} of ${testResults.length} samples failed)`,
+          solutions: solutions
+        });
+      }
+
+      // --- Slow Download Speed ---
+      if (dl > 0 && dl < 2) {
+        issues.push({
+          icon: '🟠',
+          type: 'warning',
+          title: `Very Slow Download Speed: ${dl.toFixed(2)} Mbps`,
+          solutions: [
+            'Close background downloads, streaming services, and cloud sync apps (Dropbox, OneDrive, Google Drive)',
+            'If on shared Wi-Fi (hostel/college), other users may be consuming bandwidth — try testing at off-peak hours',
+            'Switch from Wi-Fi to a wired Ethernet connection for more stable throughput',
+            'Check for malware or background processes using bandwidth — open Task Manager (Ctrl+Shift+Esc) and check Network column',
+            'Your ISP may be throttling your connection — try a VPN to test if speeds improve',
+            'Router firmware may need an update — check your router admin panel',
+            'If using a 2.4 GHz Wi-Fi band, switch to 5 GHz for faster speeds (shorter range)'
+          ]
+        });
+      } else if (dl >= 2 && dl < 10) {
+        issues.push({
+          icon: '🟡',
+          type: 'warning',
+          title: `Moderate Download Speed: ${dl.toFixed(2)} Mbps`,
+          solutions: [
+            'Speed is adequate for basic browsing but may buffer during HD video streaming',
+            'Close unused browser tabs and background applications to free bandwidth',
+            'Consider upgrading your internet plan if you need faster speeds regularly',
+            'Position your device closer to the Wi-Fi router for a stronger signal',
+            'Check if QoS (Quality of Service) is configured on your router to prioritize your device'
+          ]
+        });
+      }
+
+      // --- High Latency ---
+      if (lat > 200) {
+        issues.push({
+          icon: '🟠',
+          type: 'warning',
+          title: `High Latency Detected: ${lat.toFixed(1)} ms`,
+          solutions: [
+            'High latency causes noticeable delay in web browsing and makes real-time applications (gaming, video calls) laggy',
+            'Reduce the number of network hops — connect directly to the router via Ethernet',
+            'Close bandwidth-heavy applications that may cause network congestion',
+            'If on VPN, disconnect and test again — VPNs add extra routing hops',
+            'The test endpoint server may be geographically distant — try testing with a closer server',
+            'Check for packet loss using the Connection Checker tool — packet retransmission causes higher latency',
+            'Restart your router/modem — this can clear congestion and refresh routing tables'
+          ]
+        });
+      }
+
+      // --- High Jitter ---
+      if (jit > 30) {
+        issues.push({
+          icon: '🟡',
+          type: 'warning',
+          title: `High Jitter Detected: ${jit.toFixed(1)} ms (latency varies significantly)`,
+          solutions: [
+            'High jitter causes audio cutouts in VoIP calls, video freezing, and inconsistent gaming performance',
+            'This is often caused by Wi-Fi interference — microwave ovens, Bluetooth devices, and neighboring Wi-Fi networks on the same channel can interfere',
+            'Switch to a 5 GHz Wi-Fi band or use Ethernet for a more stable connection',
+            'Enable QoS on your router to prioritize real-time traffic',
+            'If on a congested shared network, jitter typically improves during off-peak hours',
+            'Check for packet loss — the Latency Monitor tool can help identify patterns over time'
+          ]
+        });
+      }
+
+      // --- Slow Upload ---
+      if (ul > 0 && ul < 1) {
+        issues.push({
+          icon: '🟡',
+          type: 'warning',
+          title: `Slow Upload Speed: ${ul.toFixed(2)} Mbps`,
+          solutions: [
+            'Upload speed affects file sharing, video call quality (your camera feed), and cloud backups',
+            'Most consumer ISP plans have asymmetric speeds — upload is typically much slower than download',
+            'Close cloud sync and backup services temporarily to free upload bandwidth',
+            'If upload speed is critical, consider a symmetric (fiber) internet plan',
+            'Large email attachments and file uploads will be slow — consider using compressed/zip files'
+          ]
+        });
+      }
+
+      // --- All OK! ---
+      if (issues.length === 0 && successful.length > 0) {
+        issues.push({
+          icon: '✅',
+          type: 'success',
+          title: 'Connection Quality: Excellent — No Issues Detected',
+          solutions: [
+            'Your download speed, upload speed, latency, and jitter are all within optimal ranges',
+            'Your connection is suitable for HD/4K streaming, video conferencing, online gaming, and large file transfers',
+            'For continued performance, keep your router firmware updated and avoid overloading the network with too many simultaneous devices'
+          ]
+        });
+      }
+
+      // --- Render ---
+      if (issues.length > 0) {
+        card.style.display = 'block';
+        let html = '';
+        issues.forEach(issue => {
+          const bgColor = issue.type === 'error' ? 'var(--error-bg)' :
+                          issue.type === 'warning' ? 'var(--warning-bg)' : 'var(--success-bg)';
+          const borderColor = issue.type === 'error' ? 'var(--error-border)' :
+                              issue.type === 'warning' ? 'var(--warning-border)' : 'var(--success-border)';
+          const textColor = issue.type === 'error' ? 'var(--error)' :
+                            issue.type === 'warning' ? 'var(--warning)' : 'var(--success)';
+
+          html += `
+            <div style="background: ${bgColor}; border: 1px solid ${borderColor}; border-radius: var(--radius-sm); padding: 1.25rem; margin-bottom: 1rem;">
+              <div style="font-weight: 700; color: ${textColor}; margin-bottom: 0.6rem; font-size: 0.95rem;">
+                ${issue.icon} ${issue.title}
+              </div>
+              <ul style="list-style: none; padding: 0; margin: 0;">
+                ${issue.solutions.map(s => `
+                  <li style="padding: 0.4rem 0; padding-left: 1.25rem; position: relative; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">
+                    <span style="position: absolute; left: 0; color: ${textColor};">→</span>
+                    ${s}
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+          `;
+        });
+        content.innerHTML = html;
+      }
+    }
+
+    // ==================== Window Resize Handler ====================
+    window.addEventListener('resize', () => {
+      if (testResults.length > 0) {
+        const successful = testResults.filter(r => r.reachable);
+        if (successful.length > 0) {
+          const avgDl = successful.reduce((a, b) => a + b.downloadMbps, 0) / successful.length;
+          const avgUl = successful.reduce((a, b) => a + b.uploadMbps, 0) / successful.length;
+          const avgLat = successful.reduce((a, b) => a + b.rtt, 0) / successful.length;
+          drawGauge(avgDl, avgUl, avgLat);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
